@@ -1,0 +1,1770 @@
+{
+ "_": "CHIRP-PROV v1.10 additions. All earlier vectors keep their original profiles and results. caps uses compact wire text to preserve spelling and duplicates. Only announce requires outer key order. Missing report.nets means unknown. All credentials here are test values.",
+ "protocol": "chirp-prov/1.10",
+ "extends": "chirp-prov-v1.9.json",
+ "keyOrder": [
+  "v",
+  "auth",
+  "keyProvisioning",
+  "otaKeyRotation",
+  "otaFirmwareUpdate",
+  "transports",
+  "schedules",
+  "setup"
+ ],
+ "setupOrder": [
+  "split",
+  "forget"
+ ],
+ "bounds": {
+  "caps": 256,
+  "line": 512,
+  "largestCaps": 242
+ },
+ "caps": {
+  "valid": [
+   {
+    "name": "split only",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\"]}"
+   },
+   {
+    "name": "forget without split",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"forget\"]}"
+   },
+   {
+    "name": "both USB operations",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}"
+   },
+   {
+    "name": "largest legal object, 242 bytes",
+    "caps": "{\"v\":1,\"auth\":[0,1,2],\"keyProvisioning\":[\"usb\",\"https-bootstrap\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"http\",\"https\",\"mqtt\",\"mqtts\",\"tcp\",\"tls-tcp\",\"udp\"],\"schedules\":{\"v\":1,\"maxRules\":8},\"setup\":[\"split\",\"forget\"]}"
+   }
+  ],
+  "invalid": [
+   {
+    "name": "out of order",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"forget\",\"split\"]}"
+   },
+   {
+    "name": "reserved names reversed",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"ble\",\"ap\"]}"
+   },
+   {
+    "name": "repeated name",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"split\"]}"
+   },
+   {
+    "name": "unknown name",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"script\"]}"
+   },
+   {
+    "name": "USB is implicit",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"usb\"]}"
+   },
+   {
+    "name": "wrong case",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"Split\"]}"
+   },
+   {
+    "name": "empty list",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[]}"
+   },
+   {
+    "name": "null list",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":null}"
+   },
+   {
+    "name": "scalar",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":\"split\"}"
+   },
+   {
+    "name": "non-string entry",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",true]}"
+   },
+   {
+    "name": "null entry",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[null]}"
+   },
+   {
+    "name": "misspelled member",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"Setup\":[\"split\"]}"
+   },
+   {
+    "name": "duplicate member",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\"],\"setup\":[\"forget\"]}"
+   },
+   {
+    "name": "escaped name",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"spl\\u0069t\"]}"
+   },
+   {
+    "name": "unknown adjacent member",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\"],\"extra\":true}"
+   },
+   {
+    "name": "reserved names in a sparse subset",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"ble\"]}"
+   },
+   {
+    "name": "access point alone",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"ap\"]}"
+   },
+   {
+    "name": "Bluetooth alone",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"ble\"]}"
+   },
+   {
+    "name": "both operations with both reserved names",
+    "caps": "{\"v\":1,\"auth\":[0,1,2],\"keyProvisioning\":[\"usb\",\"https-bootstrap\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"http\",\"https\",\"mqtt\",\"mqtts\",\"tcp\",\"tls-tcp\",\"udp\"],\"schedules\":{\"v\":1,\"maxRules\":8},\"setup\":[\"split\",\"forget\",\"ap\",\"ble\"]}"
+   }
+  ]
+ },
+ "announce": {
+  "valid": [
+   {
+    "name": "networks first",
+    "line": "CHIRP! v=1 hw= fw=test-1 key_set=0 radios=wifi t=demo-test nets=2 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\"]}",
+    "report": {
+     "v": 1,
+     "hw": "",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "nets": 2,
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split"
+      ]
+     }
+    }
+   },
+   {
+    "name": "account only or after forget",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=1 radios=wifi t=demo-test nets=0 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 1,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "nets": 0,
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   },
+   {
+    "name": "upper bound with chip",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=1 radios=wifi t=demo-test nets=8 chip=esp32-c3 caps={\"v\":1,\"auth\":[0,1,2],\"keyProvisioning\":[\"usb\",\"https-bootstrap\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"http\",\"https\",\"mqtt\",\"mqtts\",\"tcp\",\"tls-tcp\",\"udp\"],\"schedules\":{\"v\":1,\"maxRules\":8},\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 1,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "nets": 8,
+     "chip": "esp32-c3",
+     "caps": {
+      "v": 1,
+      "auth": [
+       0,
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb",
+       "https-bootstrap"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "http",
+       "https",
+       "mqtt",
+       "mqtts",
+       "tcp",
+       "tls-tcp",
+       "udp"
+      ],
+      "schedules": {
+       "v": 1,
+       "maxRules": 8
+      },
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   },
+   {
+    "name": "count alone is independent of setup",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi t=demo-test nets=1 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "nets": 1,
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ]
+     }
+    }
+   },
+   {
+    "name": "legacy, unknown count",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi t=demo-test caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ]
+     }
+    }
+   },
+   {
+    "name": "unknown count from nets=9",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi t=demo-test nets=9 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   },
+   {
+    "name": "unknown count from nets=-1",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi t=demo-test nets=-1 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   },
+   {
+    "name": "unknown count from nets=00",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi t=demo-test nets=00 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   },
+   {
+    "name": "unknown count from nets=1 nets=2",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi t=demo-test nets=1 nets=2 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   },
+   {
+    "name": "unknown count from nets=",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi t=demo-test nets= caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   },
+   {
+    "name": "count before t loses only the count",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi nets=2 t=demo-test chip=esp32-c3 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "chip": "esp32-c3",
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   },
+   {
+    "name": "count between chip and caps loses both observations",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=0 radios=wifi t=demo-test chip=esp32-c3 nets=2 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+    "report": {
+     "v": 1,
+     "hw": "board-1",
+     "fw": "test-1",
+     "key_set": 0,
+     "radios": [
+      "wifi"
+     ],
+     "t": "demo-test",
+     "caps": {
+      "v": 1,
+      "auth": [
+       1,
+       2
+      ],
+      "keyProvisioning": [
+       "usb"
+      ],
+      "otaKeyRotation": false,
+      "otaFirmwareUpdate": false,
+      "transports": [
+       "https"
+      ],
+      "setup": [
+       "split",
+       "forget"
+      ]
+     }
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "name": "setup before schedules",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=1 radios=wifi t=demo-test nets=0 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"],\"schedules\":{\"v\":1,\"maxRules\":8}}"
+   },
+   {
+    "name": "count after caps",
+    "line": "CHIRP! v=1 hw=board-1 fw=test-1 key_set=1 radios=wifi t=demo-test caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]} nets=0"
+   }
+  ]
+ },
+ "_profiles": "Local Wi-Fi profiles without built-in ids. token and open extend their v1.8 counterparts. split, forget and legacy vary only the token profile's setup support. Each firmware runs the profiles it implements.",
+ "profiles": {
+  "token": {
+   "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}",
+   "accepts": [
+    "ssid",
+    "pass",
+    "aps",
+    "hwid",
+    "host",
+    "claim",
+    "token",
+    "key",
+    "forgetWifi"
+   ]
+  },
+  "open": {
+   "caps": "{\"v\":1,\"auth\":[0],\"keyProvisioning\":[],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"http\"],\"setup\":[\"split\",\"forget\"]}",
+   "accepts": [
+    "ssid",
+    "pass",
+    "aps",
+    "hwid",
+    "host",
+    "forgetWifi"
+   ],
+   "host": "http.warbletiot.com"
+  },
+  "split": {
+   "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\"]}",
+   "accepts": [
+    "ssid",
+    "pass",
+    "aps",
+    "hwid",
+    "host",
+    "claim",
+    "token",
+    "key"
+   ]
+  },
+  "forget": {
+   "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"forget\"]}",
+   "accepts": [
+    "ssid",
+    "pass",
+    "aps",
+    "hwid",
+    "host",
+    "claim",
+    "token",
+    "key",
+    "forgetWifi"
+   ]
+  },
+  "legacy": {
+   "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}",
+   "accepts": [
+    "ssid",
+    "pass",
+    "aps",
+    "hwid",
+    "host",
+    "claim",
+    "token",
+    "key"
+   ]
+  }
+ },
+ "_pushes": "As in v1.8, push is the literal JSON after CHIRP+ and after is the logical saved record. Check after, ready and nets again after a restart. After forget or a network replacement, also check that the board cannot rejoin a removed network from a driver copy or a network saved for later.",
+ "pushes": [
+  {
+   "name": "Wi-Fi first",
+   "profile": "token",
+   "stored": {},
+   "push": "{\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": false,
+   "nets": 2
+  },
+  {
+   "name": "account second after restart",
+   "profile": "token",
+   "stored": {
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"hwid\":\"board-1\",\"claim\":\"CHIRP-ABCD2345\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ],
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345"
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "account first",
+   "profile": "token",
+   "stored": {},
+   "push": "{\"hwid\":\"board-1\",\"token\":\"tok-0123456789\",\"key\":\"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\",\"host\":\"https.warbletiot.com\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "Wi-Fi second after restart",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"ssid\":\"home\",\"pass\":\"pw\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "ready": true,
+   "nets": 1
+  },
+  {
+   "name": "claim while waiting for Wi-Fi",
+   "profile": "split",
+   "stored": {},
+   "push": "{\"hwid\":\"board-1\",\"claim\":\"CHIRP-ABCD2345\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "Wi-Fi completes a pending claim",
+   "profile": "split",
+   "stored": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345"
+   },
+   "push": "{\"ssid\":\"home\",\"pass\":\"pw\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "ready": true,
+   "nets": 1
+  },
+  {
+   "name": "replace networks only on a ready board",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "push": "{\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "forget all networks",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"forgetWifi\":true}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "forget again",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"forgetWifi\":true}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "set up again after forget",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "forget alone works without split",
+   "profile": "forget",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "push": "{\"forgetWifi\":true}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "forget does not grant split",
+   "profile": "forget",
+   "stored": {},
+   "push": "{\"ssid\":\"home\",\"pass\":\"pw\"}",
+   "answer": "CHIRP= err missing-field",
+   "stores": false,
+   "after": {},
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "split does not grant forget",
+   "profile": "split",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "push": "{\"forgetWifi\":true}",
+   "answer": "CHIRP= err unsupported forgetWifi",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "ready": true,
+   "nets": 1
+  },
+  {
+   "name": "old board refuses forget",
+   "profile": "legacy",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "push": "{\"forgetWifi\":true}",
+   "answer": "CHIRP= err unsupported forgetWifi",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "ready": true,
+   "nets": 1
+  },
+  {
+   "name": "old board refuses half a setup",
+   "profile": "legacy",
+   "stored": {},
+   "push": "{\"ssid\":\"home\",\"pass\":\"pw\"}",
+   "answer": "CHIRP= err missing-field",
+   "stores": false,
+   "after": {},
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "forget with networks",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"forgetWifi\":true,\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "answer": "CHIRP= err bad-json",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "forget with an unknown field",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"other\":1,\"forgetWifi\":true}",
+   "answer": "CHIRP= err bad-json",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "false",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"forgetWifi\":false}",
+   "answer": "CHIRP= err bad-json",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "number",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"forgetWifi\":1}",
+   "answer": "CHIRP= err bad-json",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "string",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"forgetWifi\":\"true\"}",
+   "answer": "CHIRP= err bad-json",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "null",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"forgetWifi\":null}",
+   "answer": "CHIRP= err bad-json",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "empty aps",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"aps\":[]}",
+   "answer": "CHIRP= err bad-json",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "empty push on blank board",
+   "profile": "token",
+   "stored": {},
+   "push": "{}",
+   "answer": "CHIRP= err missing-field",
+   "stores": false,
+   "after": {},
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "credential without id",
+   "profile": "token",
+   "stored": {},
+   "push": "{\"token\":\"tok\"}",
+   "answer": "CHIRP= err missing-field",
+   "stores": false,
+   "after": {},
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "claim clears signing key while offline",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"hwid\":\"board-1\",\"claim\":\"CHIRP-ABCD2345\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "changed id clears signing key while offline",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"hwid\":\"board-2\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-2",
+    "host": "https.warbletiot.com",
+    "token": "tok-0123456789"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "Open account half",
+   "profile": "open",
+   "stored": {},
+   "push": "{\"hwid\":\"board-1\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "Open ready with no credential",
+   "profile": "open",
+   "stored": {
+    "hwid": "board-1"
+   },
+   "push": "{\"ssid\":\"home\",\"pass\":\"pw\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "ready": true,
+   "nets": 1
+  },
+  {
+   "name": "Open forget",
+   "profile": "open",
+   "stored": {
+    "hwid": "board-1",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "push": "{\"forgetWifi\":true}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "forget while a claim is pending",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "push": "{\"forgetWifi\":true}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "restore networks after forget on a pending claim",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345"
+   },
+   "push": "{\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "fresh claim keeps saved networks and clears the key",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"claim\":\"CHIRP-EFGH6732\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ],
+    "token": "CHIRP-EFGH6732"
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "duplicate network pairs count once",
+   "profile": "split",
+   "stored": {},
+   "push": "{\"aps\":[{\"ssid\":\"home\",\"pass\":\"pw\"},{\"ssid\":\"home\",\"pass\":\"pw\"}]}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "ssid": "home",
+    "pass": "pw",
+    "aps": [
+     {
+      "ssid": "home",
+      "pass": "pw"
+     }
+    ]
+   },
+   "ready": false,
+   "nets": 1
+  },
+  {
+   "name": "Wi-Fi first with host",
+   "profile": "split",
+   "stored": {},
+   "push": "{\"ssid\":\"home\",\"pass\":\"pw\",\"host\":\"test.warbletiot.com\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "ssid": "home",
+    "pass": "pw",
+    "host": "test.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 1
+  },
+  {
+   "name": "host alone on a blank board",
+   "profile": "split",
+   "stored": {},
+   "push": "{\"host\":\"test.warbletiot.com\"}",
+   "answer": "CHIRP= err missing-field",
+   "stores": false,
+   "after": {},
+   "ready": false,
+   "nets": 0
+  }
+ ],
+ "_recovery": "Cut power at the named point of the push and check after, ready and nets at boot. before-commit interrupts an incomplete save. committed-before-ok cuts after the new save is durable but before its reply. after-ok cuts after the reply, before any next push. A committed forget must also survive in the Wi-Fi driver.",
+ "recovery": [
+  {
+   "name": "power cut between halves, account first",
+   "profile": "token",
+   "stored": {},
+   "push": "{\"hwid\":\"board-1\",\"token\":\"tok-0123456789\",\"key\":\"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\",\"host\":\"https.warbletiot.com\"}",
+   "cut": "after-ok",
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "power cut between halves, networks first",
+   "profile": "token",
+   "stored": {},
+   "push": "{\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "cut": "after-ok",
+   "after": {
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": false,
+   "nets": 2
+  },
+  {
+   "name": "interrupted second save",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"ssid\":\"home\",\"pass\":\"pw\"}",
+   "cut": "before-commit",
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "interrupted network replacement",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "push": "{\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "cut": "before-commit",
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "ready": true,
+   "nets": 1
+  },
+  {
+   "name": "interrupted forget",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"forgetWifi\":true}",
+   "cut": "before-commit",
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  },
+  {
+   "name": "completed forget wins over older ready settings",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"forgetWifi\":true}",
+   "cut": "committed-before-ok",
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "interrupted setup after forget",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "cut": "before-commit",
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "completed forget preserves a pending claim",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345",
+    "ssid": "home",
+    "pass": "pw"
+   },
+   "push": "{\"forgetWifi\":true}",
+   "cut": "committed-before-ok",
+   "after": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345"
+   },
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "interrupted fresh claim keeps the old token and key",
+   "profile": "token",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"claim\":\"CHIRP-EFGH6732\"}",
+   "cut": "before-commit",
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com",
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": true,
+   "nets": 2
+  }
+ ]
+}

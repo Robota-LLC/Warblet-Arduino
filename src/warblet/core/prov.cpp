@@ -133,7 +133,12 @@ bool validNetworks(const JsonValue& list, Settings& out) {
 
 void Settings::clear() { memset(this, 0, sizeof *this); }
 
-bool Settings::ready() const { return ssid[0] && credential[0] && hwId[0]; }
+size_t Settings::networkCount() const {
+  const char *name, *password;
+  size_t count = 0;
+  while (network(count, &name, &password)) count++;
+  return count;
+}
 
 bool Settings::network(size_t i, const char** ssidOut, const char** passOut) const {
   size_t seen = 0;
@@ -175,20 +180,33 @@ const char* provResultLine(ProvResult r) {
 }
 
 ProvResult applyPush(const char* json, size_t len, const Settings& stored, Settings& merged, char* refused,
-                     size_t refusedCap) {
+                     size_t refusedCap, SetupSource source, bool* writesWifi) {
   // First pass: is it one valid object, does it name a field the library does
   // not act on, and does it carry both credentials?
-  bool claim = false;
+  bool claim = false, networkField = false, forget = false, pushedId = false;
   {
     JsonObject o(json, len);
     JsonValue k, v;
     bool token = false, unnameable = false;
     const char* first = nullptr;
     size_t firstLen = 0;
+    size_t fields = 0;
     while (o.next(k, v)) {
+      fields++;
+      if (source == SetupSource::Usb && jsonKeyIs(k, "forgetWifi")) {
+        if (v.type != JsonValue::kTrue) return ProvResult::BadJson;
+        forget = true;
+        continue;
+      }
+      if (jsonKeyIs(k, "hwid")) pushedId = true;
       if (jsonKeyIs(k, "claim")) claim = true;
       if (jsonKeyIs(k, "token")) token = true;
-      if (accepted(k)) continue;
+      if (jsonKeyIs(k, "ssid") || jsonKeyIs(k, "pass") || jsonKeyIs(k, "aps")) {
+        networkField = true;
+        if (source != SetupSource::SketchWifi) continue;
+      } else if (accepted(k)) {
+        continue;
+      }
       if (!nameable(k)) {
         unnameable = true;
       } else if (first == nullptr || sortsBefore(k.p, k.n, first, firstLen)) {
@@ -197,6 +215,18 @@ ProvResult applyPush(const char* json, size_t len, const Settings& stored, Setti
       }
     }
     if (!o.ok() || unnameable) return ProvResult::BadJson;
+    // A companion to forgetWifi, including an unknown field, is bad JSON.
+    if (forget) {
+      if (fields != 1) return ProvResult::BadJson;
+      merged = stored;
+      memset(merged.ssid, 0, sizeof merged.ssid);
+      memset(merged.pass, 0, sizeof merged.pass);
+      memset(merged.aps, 0, sizeof merged.aps);
+      merged.hasAps = false;
+      merged.apsCount = 0;
+      if (writesWifi) *writesWifi = true;
+      return ProvResult::Ok;
+    }
     if (first != nullptr) {
       if (refused != nullptr && refusedCap > firstLen) {
         memcpy(refused, first, firstLen);
@@ -270,7 +300,15 @@ ProvResult applyPush(const char* json, size_t len, const Settings& stored, Setti
   // it goes unless this push brings one. A token, networks or a key alone keep
   // it (v1.3's merge).
   if ((claim || strcmp(merged.hwId, stored.hwId) != 0) && !pushedKey) merged.key[0] = '\0';
-  return merged.ready() ? ProvResult::Ok : ProvResult::MissingField;
+  // A missing half may wait. A part of a half may not.
+  if (!merged.hasAccount() && (pushedId || merged.hwId[0] || merged.credential[0] || merged.key[0]))
+    return ProvResult::MissingField;
+  if (!merged.ssid[0] && pushedPass) return ProvResult::MissingField;
+  if (!merged.hasAccount() && (source == SetupSource::SketchWifi ||
+                              (source == SetupSource::Usb && !merged.ssid[0])))
+    return ProvResult::MissingField;
+  if (writesWifi) *writesWifi = networkField;
+  return ProvResult::Ok;
 }
 
 size_t settingsToJson(const Settings& s, char* out, size_t cap) {
@@ -332,23 +370,25 @@ bool validFirmware(const char* fw) {
   return true;
 }
 
-size_t provCaps(bool mqtts, bool bootstrap, char* out, size_t cap) {
+size_t provCaps(bool mqtts, bool bootstrap, char* out, size_t cap, bool manageWifi) {
   JsonWriter w(out, cap);
   w.raw("{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"");
   if (bootstrap && !mqtts) w.raw(",\"https-bootstrap\"");
   w.raw("],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[");
   w.raw(mqtts ? "\"mqtts\"" : "\"https\"");
-  w.raw("]}");
+  w.raw("]");
+  if (manageWifi) w.raw(",\"setup\":[\"split\",\"forget\"]");
+  w.raw("}");
   return w.done();
 }
 
 size_t provAnnounce(const char* hwId, const char* fw, bool keySet, const char* slug, const char* caps,
-                    char* out, size_t cap) {
+                    char* out, size_t cap, int nets) {
   bool id = hwId != nullptr && hwId[0] != '\0';
   bool named = validSlug(slug);
   size_t need = 10 + (id ? 4 + strlen(hwId) : 0) + 4 + strlen(fw) + 10 + 12 + (named ? 3 + strlen(slug) : 0) +
-                6 + strlen(caps);
-  if (need + 1 > cap || need > kProvReplyMax) return 0;
+                (nets >= 0 ? 7 : 0) + 6 + strlen(caps);
+  if (nets > 8 || strlen(caps) > kProvCapsMax || need + 1 > cap || need > kProvReplyMax) return 0;
   strcpy(out, "CHIRP! v=1");
   if (id) {
     strcat(out, " hw=");
@@ -361,6 +401,11 @@ size_t provAnnounce(const char* hwId, const char* fw, bool keySet, const char* s
   if (named) {
     strcat(out, " t=");
     strcat(out, slug);
+  }
+  if (nets >= 0) {
+    char count[] = {char('0' + nets), '\0'};
+    strcat(out, " nets=");
+    strcat(out, count);
   }
   strcat(out, " caps=");  // last: the one value that holds JSON
   strcat(out, caps);
@@ -442,13 +487,15 @@ ProvResponder::Event ProvResponder::line(const Settings& current) {
   if (n == 6 && strncmp(p, "CHIRP?", 6) == 0) {
     // key_set=1: a key that will sign is held (stored settings and a key
     // from a command check are both checked before they are kept).
-    if (provAnnounce(current.hwId, fw_, current.key[0] != '\0', slug_, caps_, reply_, sizeof reply_) == 0)
+    if (provAnnounce(current.hwId, fw_, current.key[0] != '\0', slug_, caps_, reply_, sizeof reply_,
+                     manageWifi_ ? int(current.networkCount()) : -1) == 0)
       return kNone;
     return kReply;
   }
   if (n >= 6 && strncmp(p, "CHIRP+", 6) == 0) {
     char field[33] = "";
-    ProvResult r = applyPush(p + 6, n - 6, current, pending_, field, sizeof field);
+    ProvResult r = applyPush(p + 6, n - 6, current, pending_, field, sizeof field,
+                             manageWifi_ ? SetupSource::Usb : SetupSource::SketchWifi, &writesWifi_);
     if (r == ProvResult::Ok) return kStore;
     strcpy(reply_, provResultLine(r));
     if (r == ProvResult::Unsupported) {  // "CHIRP= err unsupported <field>": the name, never a value

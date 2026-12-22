@@ -19,6 +19,11 @@ class Preferences {
     static bool f = false;
     return f;
   }
+  enum Cut { None, BeforeCommit, AfterCommit };
+  static Cut& cut() {
+    static Cut point = None;
+    return point;
+  }
   bool begin(const char* name, bool readOnly) {
     ns_ = name;
     readOnly_ = readOnly;
@@ -34,7 +39,9 @@ class Preferences {
   }
   size_t putString(const char* key, const char* value) {
     if (readOnly_) return 0;
+    if (cut() == BeforeCommit) throw cut();
     store()[ns_ + "/" + key] = value;
+    if (cut() == AfterCommit) throw cut();
     return failAfterWrite() ? 0 : strlen(value);
   }
   bool remove(const char* key) { return !readOnly_ && store().erase(ns_ + "/" + key) == 1; }

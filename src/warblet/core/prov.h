@@ -1,5 +1,5 @@
 // CHIRP-PROV, the USB setup protocol the Warblet setup page speaks (contract
-// §Serial provisioning, v1.8): answer "CHIRP?" with an announce that says what
+// §Serial provisioning, v1.10): answer "CHIRP?" with an announce that says what
 // this firmware can do, and apply a "CHIRP+ <json>" push as a merge onto the
 // stored settings, refusing any field the library does not act on. The rules follow
 // the public MicroPython demos' chirp_prov.py; where this file is stricter it
@@ -52,13 +52,17 @@ struct Settings {
   char key[45];          // the signing key as base64, or empty
 
   void clear();
-  // Complete enough to report with: a network, a credential and an id.
-  bool ready() const;
+  bool hasAccount() const { return hwId[0] && credential[0]; }
+  bool ready(bool manageWifi = true) const { return hasAccount() && (!manageWifi || ssid[0]); }
+  size_t networkCount() const;
   // The networks to try, first the top-level one, then the list, without
-  // repeating a name, one at a time and without copying: the i-th network
+  // repeating a name and password pair, one at a time and without copying: the i-th network
   // (from 0). Returns false past the end.
   bool network(size_t i, const char** ssidOut, const char** passOut) const;
 };
+
+// Load accepts even the empty record left by forgetting the only half.
+enum class SetupSource { Usb, SketchWifi, Load };
 
 enum class ProvResult { Ok, BadJson, MissingField, StoreFailed, Unsupported };
 
@@ -67,8 +71,8 @@ enum class ProvResult { Ok, BadJson, MissingField, StoreFailed, Unsupported };
 const char* provResultLine(ProvResult r);
 
 // Merge one push onto stored, writing the result to merged (which may not be
-// the same object as stored). Only Ok means merged is complete and valid.
-// CHIRP-PROV v1.8: the library acts on ssid, pass, aps, claim, token, hwid,
+// the same object as stored). Ok means valid to save, possibly only one half.
+// CHIRP-PROV v1.10 accepts forgetWifi:true alone, or ssid, pass, aps, claim, token, hwid,
 // host and key, and nothing else. Any other field makes the push Unsupported,
 // and the name of the one that sorts first (byte by byte) is written to
 // refused; a name that is not 1 to 32 of A-Z a-z 0-9 _ . - cannot be named and
@@ -86,10 +90,11 @@ const char* provResultLine(ProvResult r);
 //     (the rule the bare-metal C demo's own tests apply);
 //   - more than 8 networks is bad-json (chirp_prov.py also refuses it).
 ProvResult applyPush(const char* json, size_t len, const Settings& stored, Settings& merged,
-                     char* refused = nullptr, size_t refusedCap = 0);
+                     char* refused = nullptr, size_t refusedCap = 0,
+                     SetupSource source = SetupSource::Usb, bool* writesWifi = nullptr);
 
 // Settings as one JSON object, the same shape as a push, for storage. Loading
-// is applyPush() of that text onto empty settings. Returns the length, or 0
+// uses SetupSource::Load on empty settings. Returns the length, or 0
 // if it does not fit.
 size_t settingsToJson(const Settings& s, char* out, size_t cap);
 
@@ -107,18 +112,18 @@ bool validSlug(const char* slug);
 // with a letter or a digit.
 bool validFirmware(const char* fw);
 
-// The capability object (CHIRP-PROV v1.8), compact, keys in the contract's
+// The capability object (CHIRP-PROV v1.10), compact, keys in the contract's
 // order: Token and Signed; the key over USB, and also a first key on an HTTPS
 // command check when bootstrap is set; no over-the-air rotation or update;
 // the transport, https or mqtts. Returns the length, or 0 if it does not fit.
-size_t provCaps(bool mqtts, bool bootstrap, char* out, size_t cap);
+size_t provCaps(bool mqtts, bool bootstrap, char* out, size_t cap, bool manageWifi = true);
 
-// "CHIRP! v=1 hw=<id> fw=<fw> key_set=<0|1> radios=wifi t=<slug> caps=<caps>"
-// (CHIRP-PROV v1.8): hw= left out when there is no id, t= when there is no
+// "CHIRP! v=1 hw=<id> fw=<fw> key_set=<0|1> radios=wifi t=<slug> nets=<count> caps=<caps>"
+// Omit nets for sketch-managed Wi-Fi (negative count), hw= left out when there is no id, t= when there is no
 // slug or it breaks the grammar; caps= always last. Returns the length, or 0
 // if it does not fit cap or the contract's 512.
 size_t provAnnounce(const char* hwId, const char* fw, bool keySet, const char* slug, const char* caps,
-                    char* out, size_t cap);
+                    char* out, size_t cap, int nets = -1);
 
 // Reads the serial line one character at a time and decides what to answer.
 // Lines that do not start with CHIRP are the sketch's own and are ignored.
@@ -139,6 +144,9 @@ class ProvResponder {
   // found waiting joins the line that was arriving, so a good push is kept.
   void quiet(unsigned long nowMs);
   const char* reply() const { return reply_; }
+  void manageWifi(bool enabled) { manageWifi_ = enabled; }
+  bool managesWifi() const { return manageWifi_; }
+  bool writesWifi() const { return writesWifi_; }
   const Settings& pending() const { return pending_; }
   // The demo slug the announce carries; "" (the default) for none.
   void setSlug(const char* slug);
@@ -156,6 +164,8 @@ class ProvResponder {
  private:
   Event line(const Settings& current);
   Settings& pending_;
+  bool manageWifi_ = true;
+  bool writesWifi_ = false;
   char buf_[kProvLineMax + 1];
   size_t len_ = 0;
   bool overflow_ = false;

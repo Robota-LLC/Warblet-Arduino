@@ -9,6 +9,7 @@ Every call the library offers, what each one does, what goes on the wire, and th
 | `Warblet board;` | One connection to Warblet, over HTTPS. |
 | `Warblet board(Warblet::MQTT);` | The same over MQTT: one session stays open, so commands arrive as soon as they are sent. ESP32 boards on the Arduino core for ESP32 3.x. Only a sketch that uses this form carries the MQTT code. |
 | `board.begin()` | Starts `Serial` and loads the settings the setup page stored on the board. Returns at once; joining Wi-Fi happens in `loop()`. |
+| `board.beginWithOwnWiFi()` | Call this instead of `board.begin()` if [your sketch manages Wi-Fi](#wi-fi-in-your-sketch). Your sketch can join Wi-Fi before or after this call. The library never joins, leaves, or stores a network. Once account settings are saved, `board.state()` reports `NO_WIFI` until your sketch connects. |
 | `board.begin(wifi, password, deviceId, token, key)` | Starts with settings typed into the sketch instead. `key` (the 44-character signing key from the device page) is optional. The setup page is then not answered. |
 | `board.loop()` | Answers the setup page and keeps Wi-Fi up. Over HTTPS, with a command function set, it asks for commands every 10 s and waits for the TLS request to finish; over MQTT it hands over received commands. It does not sleep. Call it every time `loop()` runs if you keep your own timing with `millis()`. |
 | `board.wait(ms)` | Does that work for `ms` milliseconds: use it wherever you would use `delay()`. A request running when the time is up finishes first, so it can take longer. Inside a command function it only answers the setup page. |
@@ -43,9 +44,30 @@ A sketch uses the `Warblet` class above. Everything in the `warblet` namespace t
 
 A stored message ends the wait. So does a new setup over USB: the next message goes at once, and if it is refused too the wait starts again at its first length. Command checks wait by the same rules; after a new setup the board checks at once.
 
+## Wi-Fi in your sketch
+
+Use the setup page to save your account settings over USB. In this ESP32 sketch, replace the network name and password with yours. The sketch joins Wi-Fi, and the library sends the board's uptime in seconds.
+
+```cpp
+#include <WiFi.h>
+#include <Warblet.h>
+
+Warblet board;
+
+void setup() {
+  board.beginWithOwnWiFi();
+  WiFi.begin("network name", "password");
+}
+
+void loop() {
+  if (board.connected()) board.sendNumber(millis() / 1000);
+  board.wait(10000);
+}
+```
+
 ## Settings
 
-The setup page sends settings over USB, and the board stores them in its flash (NVS):
+The Warblet setup page sends these settings over USB. The board saves them in flash using nonvolatile storage (NVS).
 
 | Setting | Limit |
 |---|---|
@@ -54,6 +76,16 @@ The setup page sends settings over USB, and the board stores them in its flash (
 | credential | a setup code or device token, 1–63 printable ASCII characters, without spaces |
 | signing key | 44 base64 characters that decode to 32 bytes, or none |
 | host | up to 63 letters, digits, `.` or `-`, or none for Warblet's own |
+
+You can save Wi-Fi and account settings in either order. The board waits for both before sending its first message.
+
+**Forget saved networks.** If you're moving the board or giving it away, you can remove all saved Wi-Fi networks. The board keeps its device ID, token, and signing key. Forgetting Wi-Fi leaves the board linked to your account.
+
+1. Disconnect the setup page from the board. The setup page and Serial Monitor can't use the same port at the same time.
+2. Open Serial Monitor. Set the speed to **115200 baud** and the line ending to **Newline** (LF).
+3. Send `CHIRP+ {"forgetWifi":true}` on a line by itself.
+
+The board replies `CHIRP= ok` and waits for new Wi-Fi settings over USB. Close Serial Monitor before reconnecting the setup page.
 
 Network names and passwords cannot contain control characters (below U+0020 or U+007F). The same network can appear with different passwords. A push containing only `pass` changes the first stored network. A NUL anywhere in a push is refused.
 

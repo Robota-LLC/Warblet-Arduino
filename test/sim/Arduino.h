@@ -99,7 +99,10 @@ class String {
 class SimSerial {
  public:
   void begin(unsigned long) { rxCapAtBegin = rxCap; }
-  void flush() {}
+  unsigned long flushedAt = 0;
+  void flush() {
+    if (out.find("CHIRP= ok\r\n") != std::string::npos && !flushedAt) flushedAt = simNowMs;
+  }
   void setRxBufferSize(size_t n) { rxCap = n; }
   size_t rxCapAtBegin = 0;  // the receive buffer begin() started with (0: not begun)
   // Other work right after a look that found nothing: once the line has been
@@ -123,7 +126,7 @@ class SimSerial {
     lastEmptyLook = (long)simNowMs;
     if (again && holdAfterMs >= 0 && (long)simNowMs - quietSince >= holdAfterMs) {
       holdAfterMs = -1;
-      for (size_t i = 0; i < holdBytes.size(); i++) wire.push_back(Byte{simNowMs + 5 + i / 64, holdBytes[i]});
+      for (size_t i = 0; i < holdBytes.size(); i++) wire.push_back(Byte{simNowMs + 5 + (unsigned long)(i / 64), holdBytes[i]});
       simNowMs += holdMs;
     }
     return 0;

@@ -16,6 +16,7 @@ Exit code 0 means all checks that ran passed. The output lists each group and it
 |---|---|
 | Portable core | Signing, wire framing, JSON, setup merges, refusals and persisted records |
 | CHIRP-PROV vectors | The shared v1.8 push and capability cases in `chirp-prov-v1.8.json` |
+| CHIRP-PROV v1.10 | Both setup orders, network counts, forget and power cuts from `chirp-prov-v1.10.json` |
 | Public API | Documented calls and overloads compile and link |
 | Simulation | Setup, Wi-Fi recovery, reporting, commands, throttling and credential changes |
 | ESP32 adapter | Serial buffering, clock, TLS, storage and MQTT events using stand-ins |

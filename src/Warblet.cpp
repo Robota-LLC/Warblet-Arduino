@@ -100,15 +100,21 @@ void Warblet::firmware(const char* version) {
   badFirmware_ = !setup_.setFirmware(version);  // said in begin(), once Serial has begun
 }
 
-// What this board tells the setup page it can do (CHIRP-PROV v1.8): Token and
+// What this board tells the setup page it can do (CHIRP-PROV v1.10): Token and
 // Signed, the key over USB, the transport it was built for, and, over HTTPS
 // with a command function, a first key on a command check (https-bootstrap).
 void Warblet::refreshCaps() {
   char caps[kProvCapsMax + 1];
-  if (provCaps(mqtt_ != nullptr, handler_ != nullptr, caps, sizeof caps) > 0) setup_.setCaps(caps);
+  if (provCaps(mqtt_ != nullptr, handler_ != nullptr, caps, sizeof caps, setup_.managesWifi()) > 0)
+    setup_.setCaps(caps);
 }
 
-void Warblet::begin() {
+void Warblet::begin() { beginUsb(true); }
+
+void Warblet::beginWithOwnWiFi() { beginUsb(false); }
+
+void Warblet::beginUsb(bool manageWifi) {
+  setup_.manageWifi(manageWifi);
   board::serialBegin(115200);
   if (badSlug_) say("demo(): that is not a demo slug (3 to 40 of a-z, 0-9 and -), so the announce leaves it out");
   if (badFirmware_) say("firmware(): that is not a version (1 to 64 of A-Z a-z 0-9 . _ -), so the board says the library's");
@@ -117,14 +123,14 @@ void Warblet::begin() {
   size_t len = 0;
   scratch_.clear();
   if (board::loadSettings(storeText, sizeof storeText, len) &&
-      applyPush(storeText, len, scratch_, settings_) == ProvResult::Ok) {
+      applyPush(storeText, len, scratch_, settings_, nullptr, 0, SetupSource::Load) == ProvResult::Ok) {
     say("settings loaded from this board");
     sayIfHostRenamed(settings_, mqtt_ != nullptr ? kMqttHost : kHttpsHost);
   } else {
     settings_.clear();
   }
   hasKey_ = settings_.key[0] && decodeKey(settings_.key, strlen(settings_.key), key_);
-  state_ = settings_.ready() ? JOINING_WIFI : NOT_SET_UP;
+  state_ = settings_.ready(setup_.managesWifi()) ? JOINING_WIFI : NOT_SET_UP;
   lastAnswerMs_ = millis();  // the ten minutes count from the start
   checkRefused();
   if (stateHandler_ != nullptr) stateHandler_(state_);
@@ -151,7 +157,7 @@ void Warblet::answered(int status) {
   setState(NO_ANSWER, answer_);
   // No answer at all. With Wi-Fi saying it is connected and nothing heard
   // for stuckMs_, the radio or the network stack may be stuck: restart.
-  if (stuckMs_ != 0 && settings_.ready() && board::wifiConnected() && millis() - lastAnswerMs_ >= stuckMs_) {
+  if (stuckMs_ != 0 && settings_.ready(setup_.managesWifi()) && board::wifiConnected() && millis() - lastAnswerMs_ >= stuckMs_) {
     Serial.print("warblet: nothing has answered for ");
     Serial.print((unsigned)(stuckMs_ / 60000UL));
     Serial.println(" minutes -- restarting");
@@ -172,7 +178,7 @@ void Warblet::restartWhenStuck(unsigned long ms) {
 // board keeps its fingerprint (never the code) and compares it at start.
 void Warblet::checkRefused() {
   char mark[33], fp[17];
-  if (!settings_.ready() || !board::loadRefusedMark(mark, sizeof mark)) return;
+  if (!settings_.hasAccount() || !board::loadRefusedMark(mark, sizeof mark)) return;
   setupFingerprint(settings_, fp);
   if (strcmp(mark, fp) != 0) return;
   stopped_ = true;
@@ -194,7 +200,7 @@ void Warblet::stopUnclaimed() {
   board::saveRefusedMark(fp);
   stopped_ = true;
   if (mqtt_ != nullptr) (this->*mqtt_->restart)();
-  board::wifiStop();
+  if (setup_.managesWifi()) board::wifiStop();
   setState(NOT_ON_ACCOUNT, answer_);
   if (!stoppedSaid_) sayStopped();
   stoppedSaid_ = true;
@@ -205,13 +211,14 @@ void Warblet::begin(const char* wifiName, const char* wifiPassword, const char* 
   board::serialBegin(115200);
   started_ = true;
   typed_ = true;
+  setup_.manageWifi(true);
   // What the board has stored: a key that arrived over the air is kept there,
   // with the settings it came for (deliverCommand).
   size_t len = 0;
   settings_.clear();
   scratch_.clear();
   if (board::loadSettings(storeText, sizeof storeText, len) &&
-      applyPush(storeText, len, settings_, scratch_) != ProvResult::Ok) {
+      applyPush(storeText, len, settings_, scratch_, nullptr, 0, SetupSource::Load) != ProvResult::Ok) {
     scratch_.clear();
   }
   bool ok = copyField(settings_.ssid, sizeof settings_.ssid, wifiName) &&
@@ -248,7 +255,7 @@ void Warblet::begin(const char* wifiName, const char* wifiPassword, const char* 
     hasKey_ = decodeKey(settings_.key, strlen(settings_.key), key_);
     if (hasKey_) say("using the signing key stored on this board for this device id");
   }
-  state_ = settings_.ready() ? JOINING_WIFI : NOT_SET_UP;
+  state_ = settings_.ready(setup_.managesWifi()) ? JOINING_WIFI : NOT_SET_UP;
   lastAnswerMs_ = millis();
   checkRefused();
   if (stateHandler_ != nullptr) stateHandler_(state_);
@@ -265,7 +272,7 @@ void Warblet::checkCommandsEvery(unsigned long ms) {
 }
 
 bool Warblet::connected() {
-  return !stopped_ && settings_.ready() && board::wifiConnected() &&
+  return !stopped_ && settings_.ready(setup_.managesWifi()) && board::wifiConnected() &&
          (mqtt_ == nullptr || mqtt_->connected());
 }
 
@@ -346,10 +353,13 @@ bool Warblet::serviceSetup() {
       }
     } else if (e == ProvResponder::kStore) {
       size_t len = settingsToJson(setup_.pending(), storeText, sizeof storeText);
-      bool ok = len > 0 && board::saveSettings(storeText, len);
+      // Clear the driver's copy first. Until putString commits, the old
+      // record still contains every network needed to reconnect.
+      bool ok = len > 0 && (!setup_.writesWifi() || board::clearWifi()) && board::saveSettings(storeText, len);
       Serial.println(setup_.stored(ok));
       quiet_ = false;
       if (ok) {
+        Serial.flush();
         // A new id or token is a new start (below); anything else is used now:
         // drop Wi-Fi and join with it.
         bool newSetup = strcmp(settings_.hwId, setup_.pending().hwId) != 0 ||
@@ -357,7 +367,7 @@ bool Warblet::serviceSetup() {
         settings_ = setup_.pending();
         hasKey_ = settings_.key[0] && decodeKey(settings_.key, strlen(settings_.key), key_);
         if (mqtt_ != nullptr) (this->*mqtt_->restart)();  // a session uses the credential it started with
-        board::wifiStop();
+        if (setup_.managesWifi() && !setup_.writesWifi()) board::wifiStop();
         lastJoin_ = 0;
         joinFailSaid_ = false;  // new networks: say the first round again
         waitingSaid_ = false;
@@ -386,6 +396,7 @@ bool Warblet::serviceSetup() {
           say("settings saved; a new setup, so the board restarts");
           board::restart();
         }
+        if (!settings_.ready(setup_.managesWifi())) continue;
         say("settings saved; connecting with them");
         sayIfHostRenamed(settings_, mqtt_ != nullptr ? kMqttHost : kHttpsHost);
       }
@@ -397,16 +408,22 @@ bool Warblet::serviceSetup() {
 // ---- staying online -------------------------------------------------------------
 
 bool Warblet::ensureOnline() {
-  if (!settings_.ready()) {
+  if (!settings_.ready(setup_.managesWifi())) {
     setState(NOT_SET_UP, answer_);
     if (!waitingSaid_) {
-      say(typed_ ? "the settings typed into begin() are incomplete"
-                 : "waiting for settings from the Warblet setup page over USB");
+      if (typed_) say("the settings typed into begin() are incomplete");
+      else if (settings_.hasAccount()) say("account saved, waiting for Wi-Fi over USB");
+      else if (settings_.ssid[0] || !setup_.managesWifi()) say("waiting for account settings over USB");
+      else say("waiting for settings from the Warblet setup page over USB");
       waitingSaid_ = true;
     }
     return false;
   }
   if (!board::wifiConnected()) {
+    if (!setup_.managesWifi()) {
+      setState(NO_WIFI, answer_);
+      return false;
+    }
     if (lastJoin_ != 0 && millis() - lastJoin_ < kJoinRetryMs) return false;
     joinWifi();
     if (lastJoin_ == 0) return false;  // new settings arrived during the join: start over

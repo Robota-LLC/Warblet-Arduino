@@ -68,7 +68,8 @@ void serialBegin(unsigned long baud) {
 }
 
 void wifiBegin(const char* ssid, const char* pass) {
-  WiFi.mode(WIFI_STA);
+  WiFi.persistent(false);  // WiFi.begin writes only to RAM
+  if (!WiFi.mode(WIFI_STA)) return;
   if (pass[0] == '\0') {
     WiFi.begin(ssid);
   } else {
@@ -87,6 +88,23 @@ void restart() {
 }
 
 void wifiStop() { WiFi.disconnect(); }
+
+bool clearWifi() {
+  // persistent() takes effect at driver initialization. Start fresh in
+  // flash mode to clear credentials left by an older library. Starting
+  // the station without connecting never tries that saved network.
+  if (!WiFi.mode(WIFI_OFF)) return false;
+  WiFi.persistent(true);
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  bool started = WiFi.STA.begin(false);  // wait for STA_START before erasing
+#else
+  bool started = WiFi.mode(WIFI_STA);
+#endif
+  bool cleared = started && WiFi.disconnect(false, true);
+  bool stopped = WiFi.mode(WIFI_OFF);
+  WiFi.persistent(false);
+  return cleared && stopped;
+}
 
 bool syncClock(unsigned long timeoutMs) {
   configTime(0, 0, "pool.ntp.org", "time.google.com");

@@ -25,6 +25,7 @@ bool (Warblet::*const kSendText)(const char*, const char*) = &Warblet::sendText;
 bool (Warblet::*const kSend)(const uint8_t*, size_t, const char*) = &Warblet::send;
 void (Warblet::*const kBegin)() = &Warblet::begin;
 void (Warblet::*const kBeginTyped)(const char*, const char*, const char*, const char*, const char*) = &Warblet::begin;
+void (Warblet::*const kOwnWifi)() = &Warblet::beginWithOwnWiFi;
 void (Warblet::*const kLoop)() = &Warblet::loop;
 void (Warblet::*const kWait)(unsigned long) = &Warblet::wait;
 void (Warblet::*const kDemo)(const char*) = &Warblet::demo;
@@ -62,6 +63,7 @@ void sketch() {
   board.checkCommandsEvery(5000);
   board.restartWhenStuck(600000);
   board.begin();
+  board.beginWithOwnWiFi();
   mqtt.begin("wifi", "password", "device-id", "token");
   mqtt.begin("wifi", "password", "device-id", "token", "key");
   board.loop();

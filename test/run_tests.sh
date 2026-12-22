@@ -66,6 +66,10 @@ fi
 # one, or leaving one with no definition, stops the build here.
 "$CXX" -std=c++11 -Wall -Wextra -O1 -Itest/sim -Isrc -o "$OUT/api_test" test/api/api_test.cpp test/sim/fake_board.cpp   src/Warblet.cpp src/WarbletMqtt.cpp src/warblet/core/sha256.cpp src/warblet/core/text.cpp src/warblet/core/sign.cpp   src/warblet/core/wire.cpp src/warblet/core/json.cpp src/warblet/core/prov.cpp
 "$OUT/api_test"
+# Compile the ESP32 sketch straight from the reference with the public API.
+sed -n '/^#include <WiFi.h>$/,/^```$/p' docs/REFERENCE.md | sed '$d' > "$OUT/own_wifi.cpp"
+grep -q 'board.beginWithOwnWiFi()' "$OUT/own_wifi.cpp"
+"$CXX" -std=c++11 -Wall -Wextra -Itest/sim -Itest/esp32 -Isrc -c "$OUT/own_wifi.cpp" -o "$OUT/own_wifi.o"
 echo "ok    every public call and overload is there, with its type and its definition"
 
 # The sketch-facing layer, run on the PC against stand-in Arduino headers and a
@@ -81,6 +85,13 @@ echo "ok    every public call and overload is there, with its type and its defin
 # events the real client produces. Not a board compile either.
 "$CXX" -std=gnu++11 -Wall -Wextra -O1 -DARDUINO_ARCH_ESP32 -Itest/esp32 -Itest/sim -Isrc -o "$OUT/board_test"   test/esp32/board_test.cpp test/esp32/esp32_stubs.cpp src/WarbletBoard.cpp
 "$OUT/board_test"
+
+# Real USB loop and ESP32 settings adapter, with cuts at the NVS write.
+"$CXX" -std=gnu++11 -Wall -Wextra -O1 -DARDUINO_ARCH_ESP32 -Itest/esp32 -Itest/sim -Isrc \
+  -o "$OUT/setup_test" test/esp32/setup_test.cpp test/esp32/esp32_stubs.cpp \
+  src/Warblet.cpp src/WarbletBoard.cpp "$OUT/sha256.o" "$OUT/text.o" "$OUT/sign.o" \
+  "$OUT/wire.o" "$OUT/json.o" "$OUT/prov.o"
+"$OUT/setup_test" "$OUT/v110.txt"
 
 # Every example, run as it is on the simulated board (test/sim/example_run.cpp):
 # what it sends is recorded, and its own decoder.star must read each message

@@ -48,6 +48,9 @@ class Warblet {
   // Returns at once; loop() joins Wi-Fi when the settings are there.
   void begin();
 
+  // USB sets up the account. The sketch joins and maintains Wi-Fi.
+  void beginWithOwnWiFi();
+
   // Or start with settings typed into the sketch. The USB setup page is
   // then not answered: the sketch is where the settings live.
   // signingKey is optional (the base64 key from the device page).
@@ -136,6 +139,7 @@ class Warblet {
   bool ensureOnline();
   bool serviceSetup();
   void refreshCaps();
+  void beginUsb(bool manageWifi);
   void joinWifi();
   bool post(const uint8_t* bytes, size_t length, const char* tag);
   bool publishMqtt(const uint8_t* bytes, size_t length, const char* tag);

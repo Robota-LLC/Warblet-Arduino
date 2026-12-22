@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
     Serial.out.clear();
     Serial.type("CHIRP?\r\n");
     named.wait(100);
-    check(said("CHIRP! v=1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi t=demo-cyd-desk-display-arduino caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}\r\n"),
+    check(said("CHIRP! v=1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi t=demo-cyd-desk-display-arduino nets=0 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}\r\n"),
           "board.demo(): the announce carries t=<slug>; no command function, so no key over the air");
     Warblet unnamed;
     unnamed.demo("Not A Slug");
@@ -132,7 +132,7 @@ int main(int argc, char** argv) {
     unnamed.begin();
     Serial.type("CHIRP?\r\n");
     unnamed.wait(100);
-    check(said("CHIRP! v=1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}\r\n") && said("not a demo slug"),
+    check(said("CHIRP! v=1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi nets=0 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}\r\n") && said("not a demo slug"),
           "board.demo(): a slug that breaks the grammar is left out, and said");
     // firmware() is called before begin(), and so before Serial.begin(): the
     // warning waits for begin(), as demo()'s does, or a real board loses it.
@@ -217,8 +217,8 @@ int main(int argc, char** argv) {
   run(1);
   // LightByCommand: its version, and over HTTPS with a command function a
   // first key may also arrive on a command check (https-bootstrap).
-  check(said("CHIRP! v=1 fw=v0.2.0 key_set=0 radios=wifi caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\",\"https-bootstrap\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}\r\n"),
-        "announce answered, no id yet: CHIRP-PROV v1.8's line");
+  check(said("CHIRP! v=1 fw=v0.2.0 key_set=0 radios=wifi nets=0 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\",\"https-bootstrap\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}\r\n"),
+        "announce answered, no id yet: CHIRP-PROV v1.10's line");
   // v1.8: level is no longer a push field; the board refuses it by name.
   Serial.type("CHIRP+ {\"ssid\":\"lab\",\"pass\":\"pw\",\"claim\":\"CHIRP-TESTCODE\",\"hwid\":\"sim-board-1\",\"level\":1}\r\n");
   run(3);
@@ -531,7 +531,7 @@ int main(int argc, char** argv) {
     Serial.out.clear();
     Serial.type("CHIRP?\r\n");
     w.loop();
-    check(said("CHIRP! v=1 hw=sim-board-1 fw=warblet-arduino-0.2.0 key_set=1 radios=wifi caps="), "probe answered, a key held");
+    check(said("CHIRP! v=1 hw=sim-board-1 fw=warblet-arduino-0.2.0 key_set=1 radios=wifi nets=1 caps="), "probe answered, a key held");
     size_t at = sim.requests.size();
     for (int i = 0; i < 450; i++) { w.loop(); delay(20); }  // 9 s
     check(sim.requests.size() == at, "no request runs in the 10 s after the probe is answered");
@@ -2155,6 +2155,50 @@ int main(int argc, char** argv) {
     sim.stored = kept;
     warblet::board::wifiStop();
     Serial.out.clear();
+  }
+
+  // Page and local Wi-Fi script, in either order with a power cycle between.
+  const std::string account = "CHIRP+ {\"hwid\":\"sim-board-1\",\"claim\":\"CHIRP-ABCD2345\"}\r\n";
+  const std::string networks = "CHIRP+ {\"aps\":[{\"ssid\":\"home\",\"pass\":\"pw\"}]}\r\n";
+  for (bool pageFirst : {true, false}) {
+    warblet::board::wifiStop();
+    sim = SimState();
+    sim.server = [](const SimRequest&) { return answer(202, "Accepted"); };
+    Serial = SimSerial();
+    Warblet first;
+    first.begin();
+    Serial.type(pageFirst ? account : networks);
+    first.wait(100);
+    check(said("CHIRP= ok") && !first.sendNumber(1) && sim.requests.empty(), "first half waits on USB");
+    Serial = SimSerial();
+    Warblet next;
+    next.begin();
+    next.wait(12000);
+    check(said(pageFirst ? "waiting for Wi-Fi" : "waiting for account") &&
+          !next.sendNumber(1) && sim.requests.empty() && !sim.wifiBegins, "still waiting after restart");
+    Serial.type(pageFirst ? networks : account);
+    next.wait(100);
+    check(said("CHIRP= ok") && next.sendNumber(1) && sim.requests.size() == 1 &&
+          sim.requests[0].header("X-Chirp-Token") == "CHIRP-ABCD2345" && sim.joins[0].second == "home",
+          pageFirst ? "page then script: first message" : "script then page: first message");
+  }
+
+  // Wi-Fi owned by the sketch: USB accepts only the account, and neither
+  // a push nor a disconnect starts or stops a network behind its back.
+  {
+    sim.stored.clear();
+    Serial = SimSerial();
+    Warblet own;
+    own.beginWithOwnWiFi();
+    int joins = sim.wifiBegins;
+    Serial.type("CHIRP?\n" + networks + "CHIRP+ {\"forgetWifi\":true}\n" + account);
+    own.wait(100);
+    check(said("CHIRP!") && !said(" nets=") && !said("\"setup\"") &&
+          said("unsupported aps") && said("unsupported forgetWifi") && said("CHIRP= ok") &&
+          own.sendNumber(2) && sim.wifiBegins == joins, "sketch owns Wi-Fi");
+    warblet::board::wifiStop();
+    own.wait(20000);
+    check(!own.connected() && sim.wifiBegins == joins, "only the sketch may reconnect");
   }
 
   printf("\nsim: %d passed, %d failed\n%s\n", pass, fail, fail ? "FAILED" : "PASSED");

@@ -23,6 +23,8 @@ void serialBegin(unsigned long baud);
 void wifiBegin(const char* ssid, const char* pass);
 bool wifiConnected();
 void wifiStop();
+// Discard the driver copy before committing a network change.
+bool clearWifi();
 
 // Ask the network for the time. Returns true once the clock is set; it
 // waits at most timeoutMs.

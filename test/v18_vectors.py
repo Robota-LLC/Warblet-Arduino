@@ -33,3 +33,22 @@ with open(os.path.join(out, "v18_caps.txt"), "w", encoding="utf-8", newline="\n"
         f.write(v["name"].replace("\t", " ") + "\t" + v["caps"] + "\n")
 print("v18 vectors:", sum(1 for v in doc["pushes"] if v["profile"] == "token"), "pushes,",
       len(doc["caps"]["valid"]), "capability objects")
+
+# v1.10 adds partial settings and interrupted saves. The ESP32 adapter
+# test reads these through the actual USB loop and Preferences calls.
+doc = json.load(open(os.path.join(os.path.dirname(__file__), "chirp-prov-v1.10.json"), encoding="utf-8"))
+
+
+def record(settings):
+    order = ("ssid", "pass", "aps", "token", "hwid", "host", "key")
+    assert not set(settings).difference(order)
+    return json.dumps({k: settings[k] for k in order if k in settings}, separators=(",", ":"))
+
+
+with open(os.path.join(out, "v110.txt"), "w", encoding="utf-8", newline="\n") as f:
+    f.write(doc["profiles"]["token"]["caps"] + "\n")
+    for v in doc["pushes"] + doc["recovery"]:
+        if v["profile"] != "token":
+            continue
+        f.write("\t".join([v["name"], record(v["stored"]), v["push"], v.get("answer", "CHIRP= ok"),
+                           record(v["after"]), str(int(v["ready"])), str(v["nets"]), v.get("cut", "-")]) + "\n")

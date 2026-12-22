@@ -101,6 +101,7 @@ void wifiBegin(const char* ssid, const char*) {
 }
 bool wifiConnected() { return wifiUp; }
 void wifiStop() { wifiUp = false; }
+bool clearWifi() { wifiStop(); return true; }
 
 uint32_t freeHeap() { return 200000; }
 

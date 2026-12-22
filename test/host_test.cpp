@@ -1110,12 +1110,12 @@ void testProv() {
     return last;
   };
   check(feedLine("CHIRP?\r\n") == ProvResponder::kReply &&
-            strcmp(r.reply(), "CHIRP! v=1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}") == 0,
-        "probe with CRLF: CHIRP-PROV v1.8's line, the library's version, no key, HTTPS with a key by USB");
+            strcmp(r.reply(), "CHIRP! v=1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi nets=0 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}") == 0,
+        "probe with CRLF: CHIRP-PROV v1.10's line, the library's version, no key, HTTPS with a key by USB");
   check(feedLine("  CHIRP?  \n") == ProvResponder::kReply, "probe with spaces and a bare LF");
   check(feedLine("temperature 21.5\r\n") == ProvResponder::kNone, "the sketch's own output is ignored");
   check(feedLine("CHIRP! v=1 hw=echo\r\n") == ProvResponder::kNone, "an announce echoed back is ignored");
-  check(feedLine("CHIRP+ {\"ssid\":\"s\"}\r\n") == ProvResponder::kReply &&
+  check(feedLine("CHIRP+ {\"pass\":\"p\"}\r\n") == ProvResponder::kReply &&
             strcmp(r.reply(), "CHIRP= err missing-field") == 0,
         "an incomplete push gets missing-field");
   check(feedLine("CHIRP+ {\"ssid\":\"s\",\"token\":\"T\",\"hwid\":\"board-1\"}\r\n") == ProvResponder::kStore &&
@@ -1125,7 +1125,7 @@ void testProv() {
   checkStr(r.stored(false), "CHIRP= err store-failed", "not stored: store-failed");
   current = r.pending();
   check(feedLine("CHIRP?\r\n") == ProvResponder::kReply &&
-            strcmp(r.reply(), "CHIRP! v=1 hw=board-1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}") == 0,
+            strcmp(r.reply(), "CHIRP! v=1 hw=board-1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi nets=1 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}") == 0,
         "after provisioning the announce carries the id");
   // A line over the limit is thrown away whole, through its line ending: no
   // answer, and no part of it is read as a command (CHIRP-PROV v1.8).
@@ -1200,7 +1200,7 @@ void testProv() {
   }
   r.setSlug("demo-cyd-desk-display-arduino");
   check(feedLine("CHIRP?\r\n") == ProvResponder::kReply &&
-            strcmp(r.reply(), "CHIRP! v=1 hw=board-1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi t=demo-cyd-desk-display-arduino caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}") == 0,
+            strcmp(r.reply(), "CHIRP! v=1 hw=board-1 fw=warblet-arduino-0.2.0 key_set=0 radios=wifi t=demo-cyd-desk-display-arduino nets=1 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}") == 0,
         "the responder announces the slug it was given, caps last");
   {
     // The longest of both: a 128-character id and a 40-character slug.
@@ -1208,7 +1208,7 @@ void testProv() {
     strcpy(current.hwId, longId.c_str());
     r.setSlug(longSlug.c_str());
     std::string want = "CHIRP! v=1 hw=" + longId + " fw=warblet-arduino-0.2.0 key_set=0 radios=wifi t=" + longSlug +
-                       " caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"]}";
+                       " nets=1 caps={\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"forget\"]}";
     check(feedLine("CHIRP?\r\n") == ProvResponder::kReply && want == r.reply(),
           "a 128-character id and a 40-character slug still fit the announce");
     // A key held: key_set=1. The key itself is never on the line.
@@ -1353,15 +1353,28 @@ void testCapsV18(const char* path) {
     fclose(f);
   }
   char caps[kProvCapsMax + 1];
-  provCaps(false, false, caps, sizeof caps);
+  provCaps(false, false, caps, sizeof caps, false);
   checkStr(caps, named["token and signed over HTTPS, key by USB (the MicroPython HTTPS demos)"],
            "HTTPS, no command function: the vectors' token-and-signed object");
-  provCaps(false, true, caps, sizeof caps);
+  provCaps(false, true, caps, sizeof caps, false);
   checkStr(caps, named["key by USB or a first key on an HTTPS command check (the Arduino library over HTTPS with onCommand)"],
            "HTTPS with a command function: the vectors' https-bootstrap object");
   provCaps(true, true, caps, sizeof caps);
   check(strstr(caps, "https-bootstrap") == nullptr && strstr(caps, "\"transports\":[\"mqtts\"]") != nullptr,
         "MQTT: mqtts, and no https-bootstrap even with a command function");
+  check(strstr(caps, ",\"setup\":[\"split\",\"forget\"]}") != nullptr, "MQTT supports both setup operations");
+  provCaps(false, true, caps, sizeof caps);
+  char maxLine[kProvReplyMax + 1];
+  size_t count = provAnnounce(std::string(128, 'h').c_str(), std::string(64, 'f').c_str(), true,
+                              std::string(40, 's').c_str(), caps, maxLine, sizeof maxLine, 8);
+  check(count && count == strlen(maxLine) && strstr(maxLine, " nets=8 caps=") && strlen(caps) <= 256,
+        "longest library announce with eight networks");
+  Settings none, list;
+  none.clear();
+  const char pairs[] = "{\"aps\":[{\"ssid\":\"a\",\"pass\":\"x\"},{\"ssid\":\"a\",\"pass\":\"x\"},"
+                       "{\"ssid\":\"a\",\"pass\":\"y\"}]}";
+  check(applyPush(pairs, strlen(pairs), none, list) == ProvResult::Ok && list.networkCount() == 2,
+        "count pairs once and keep different passwords");
   check(validFirmware("v1.6.0") && validFirmware("warblet-arduino-0.2.0") && validFirmware(std::string(64, 'a').c_str()) &&
             !validFirmware("") && !validFirmware(".v1") && !validFirmware("bad/version") && !validFirmware("v 1") &&
             !validFirmware(std::string(65, 'a').c_str()) && !validFirmware(nullptr),

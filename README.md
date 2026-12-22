@@ -4,7 +4,9 @@ Send readings from an Arduino sketch to your [Warblet](https://warbletiot.com) d
 
 ## What happens
 
-Your sketch calls `board.sendNumber()` with a reading, and it appears on the board's device page. A button on the dashboard sends a command, such as `led:on`, and the function your sketch named with `board.onCommand()` runs with it. The Warblet setup page gives the board its Wi-Fi and its device settings over the USB cable, and the board keeps them.
+The Warblet setup page sends settings to the board over the USB cable, and the board keeps them. You can [set up Wi-Fi and your account](docs/REFERENCE.md#settings) at different times, in either order.
+
+Your sketch calls `board.sendNumber()` with a reading, and the reading appears on the board's device page. When a dashboard button sends a command such as `led:on`, the library calls the function you named with `board.onCommand()`.
 
 ```cpp
 #include <Warblet.h>
@@ -42,7 +44,7 @@ With your ESP32 connected, open **File → Examples → Warblet → LightByComma
 
 1. For a plain ESP32, choose **ESP32 Dev Module** under **Tools → Board**. For another board, choose its own name. Upload the sketch over USB. The first build can take several minutes. Close the Serial Monitor to free the port.
 2. At https://warbletiot.com/flash, sign in and click **Connect over USB**. Select your board's port.
-3. Leave **Firmware** at **Keep current firmware** and **Template** at **No template**. Under **Network**, enter **Wi-Fi name 1** and **Wi-Fi password 1**, then click **Update settings**. The board restarts once a new device id or token is stored. Wi-Fi changes alone take effect without a restart.
+3. Leave **Firmware** at **Keep current firmware** and **Template** at **No template**. To add Wi-Fi now, enter your network name and password under **Network**. Click **Update settings**. The board restarts once a new device id or token is stored. Wi-Fi changes alone take effect without a restart.
 4. After the first message adds your board to your account, click **Open device**, then **Choose or create a template →**. Select **+ New template…** at the bottom of the **Template** list.
 5. Enter `LED` for **Name**, choose **MQTT** for **Transport** and **Token** for **Designed for**. Click **Create template**.
 
