@@ -27,7 +27,7 @@ SimPanel simPanel;
 namespace {
 
 // run_tests.sh builds this once as screen.h ships it and once with its
-// INVERT on (and EXPECT_INVERT): the colours must follow INVERT on both chips.
+// INVERT on (and EXPECT_INVERT): the colors must follow INVERT on both chips.
 #if defined(EXPECT_INVERT)
 const bool kInvert = true;
 #else

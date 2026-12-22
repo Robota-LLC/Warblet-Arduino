@@ -1,19 +1,19 @@
-// Light by command, over MQTT: switch the board's LED from your Warblet
-// dashboard, and the command arrives as soon as you press the button.
+// Switch the board's LED from its device page. MQTT keeps a TLS connection
+// open on port 8883 using the ESP32 core's built-in client.
 //
-// The same sketch as LightByCommand, with one change: Warblet board(Warblet::MQTT).
-// The board keeps one session open to Warblet over TLS (port 8883), so it
-// does not ask for commands every 10 seconds. It uses Espressif's own MQTT
-// client, which the Arduino core for ESP32 already has, so there is nothing
-// else to install; it needs an ESP32 board.
+// Follow "Get a board running" in the README. In the template, set
+// Transport to MQTT and "Designed for" to Token. This example's decoder.star
+// returns the LED setting as "value" (1 for on, 0 for off).
 //
-// Add a toggle to the spec's dashboard with on text "led:on" and off text
-// "led:off", and a button with text "led:blink". Paste decoder.star (in this
-// folder) into the spec. Set up the board over USB with the Warblet setup
-// page, as in SensorReading.
+// Device controls
+//   + Switch   Label = LED, Control = Send command text, State field = value
+//              Sends when switched on = led:on
+//              Sends when switched off = led:off
+//   + Button   Label = Blink, Sends = led:blink (three blinks)
 //
-// The board reports its LED setting after each command: that says the sketch
-// received the command, not that the light came on. Look at the LED.
+// After startup the board reports only in response to a command. Press On
+// once if LED shows "?". The switch shows what the sketch set. Check the
+// LED itself to see whether it lit.
 
 #include <Warblet.h>
 

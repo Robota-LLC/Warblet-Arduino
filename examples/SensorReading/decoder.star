@@ -1,4 +1,4 @@
-# Paste this Starlark decoder into the device spec. sendTenths() sends the
+# Paste this decoder into the template's Decoder editor. sendTenths() sends the
 # value times ten as a signed 16-bit number, high byte first: 00 c9 is 20.1.
 # It is the same two-byte format the public temperature demos send.
 

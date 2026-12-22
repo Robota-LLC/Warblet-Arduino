@@ -1,8 +1,9 @@
-# Scope this routine to the spec both boards use. A message tagged "button"
-# from one board queues "led:blink" for the other one.
+# Under Triggered by, choose Devices using template “…” with the name of
+# the template both boards use. A message tagged "button" from one board
+# queues "led:blink" for the other.
 
-# Your two boards' device ids, from each board's device page. Until both are
-# set, the routine stops with an error instead of sending anything.
+# Copy each board's Hardware ID from Device details and removal on its
+# device page. The routine stops with an error until both IDs are set.
 BOARD_A = "put your first board's id here"
 BOARD_B = "put your second board's id here"
 

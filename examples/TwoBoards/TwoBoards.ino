@@ -1,15 +1,17 @@
-// Two boards: press the button on one board, and the other board's LED
-// blinks, wherever the two boards are.
+// Press a button on one board to blink the other board's LED. Wire a push
+// button between GPIO 4 and GND on each board.
 //
-// Upload this same sketch to both boards and set each one up over USB with
-// the Warblet setup page, under the same spec. Paste decoder.star (in this
-// folder) into that spec, and pair.star into a routine scoped to it, with
-// your two device ids in it. The routine runs on Warblet: the boards never
-// talk to each other directly.
+// Follow "Get a board running" in the README for each board. Create one
+// template. Set Transport to HTTP and "Designed for" to Token. Use this
+// example's decoder.star for the press count ("value"). On the second
+// device, pick the same template and click Save selection.
 //
-// Wiring on each board: a push button between pin 4 and GND.
-//
-// pair.star stops with an error until you have put your two device ids in it.
+// In the routine editor, paste pair.star. Under Triggered by, choose
+// Devices using template “…” with the name of the template both boards use.
+// Set BOARD_A and BOARD_B to each board's Hardware ID, listed under
+// Device details and removal on its device page.
+// The routine stops with an error until both IDs are set. It sends led:blink
+// to the other board on each "button" report. No device controls are needed.
 
 #include <Warblet.h>
 
@@ -31,7 +33,7 @@ const int LED_ON = LOW;
 const int LED_ON = HIGH;
 #endif
 
-const int BUTTON_PIN = 4;  // GPIO 4: the pad labelled D3 on a XIAO ESP32-S3
+const int BUTTON_PIN = 4;  // GPIO 4: the pad labeled D3 on a XIAO ESP32-S3
 
 Warblet board;
 int presses = 0;

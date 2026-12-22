@@ -25,7 +25,7 @@ Use `board.wait()` wherever you would use `delay()`: while it waits, the board k
 
 ## What you need
 
-- An ESP32 board, with Espressif's Arduino core for ESP32 3.x installed from the Boards Manager. The library has run on a Seeed XIAO ESP32-S3 with core 3.3.12, and builds for a plain ESP32 and the Arduino Nano ESP32.
+- An ESP32 board, with Espressif's Arduino core for ESP32 3.x installed from the Boards Manager. The library has run on a Seeed XIAO ESP32-S3 and a plain ESP32 (Freenove ESP32-WROVER), both with core 3.3.12. The Freenove ran **LightByCommandMqtt**. The library also builds for the Arduino Nano ESP32.
 - A USB data cable.
 - A 2.4 GHz Wi-Fi network that reaches the internet, including network time (NTP, UDP port 123). The board sends nothing until its clock is set.
 - A Warblet account, and Chrome or Edge on a computer for the setup page.
@@ -38,20 +38,47 @@ In the Arduino IDE, choose **Sketch → Include Library → Add .ZIP Library** a
 
 ## Get a board running
 
-1. Open an example, such as **LightByCommand**. Its comments say what to wire.
-2. Upload it, then close the Serial Monitor: the setup page needs the port.
-3. Use https://warbletiot.com/flash to send your Wi-Fi and the device's settings over USB. The board restarts once a new device id or token is stored, so your sketch starts afresh under it; new Wi-Fi alone is used without a restart.
-4. The board's first message adds it to your account. Open its device page to see what it sends.
-5. Paste the example's `decoder.star` into the device's spec, so the dashboard shows the reading as a number.
+With your ESP32 connected, open **File → Examples → Warblet → LightByCommandMqtt**. Check the sketch's LED pin and `LED_ON` setting for your board.
+
+1. For a plain ESP32, choose **ESP32 Dev Module** under **Tools → Board**. For another board, choose its own name. Upload the sketch over USB. The first build can take several minutes. Close the Serial Monitor to free the port.
+2. At https://warbletiot.com/flash, sign in and click **Connect over USB**. Select your board's port.
+3. Leave **Firmware** at **Keep current firmware** and **Template** at **No template**. Under **Network**, enter **Wi-Fi name 1** and **Wi-Fi password 1**, then click **Update settings**. The board restarts once a new device id or token is stored. Wi-Fi changes alone take effect without a restart.
+4. After the first message adds your board to your account, click **Open device**, then **Choose or create a template →**. Select **+ New template…** at the bottom of the **Template** list.
+5. Enter `LED` for **Name**, choose **MQTT** for **Transport** and **Token** for **Designed for**. Click **Create template**.
+
+   **Transport** describes the sketch's protocol. Leave it at **HTTP** for HTTPS examples. **Designed for** sets the authentication target. Change **Open** to **Token** because the setup code becomes the board's token on its first message.
+
+6. Under **Decoder**, replace the editor contents with these two lines and click **Save**.
+
+   ```python
+   def decode(payload, meta):
+       return {"value": float(str(payload))}
+   ```
+
+   If the IDE has no `decoder.star` tab, open `Arduino/libraries/Warblet/examples/LightByCommandMqtt/decoder.star` in a text editor. Each example has its own file.
+
+7. Expand **Device controls** and click **+ Switch**. Fill in the fields below and click **Save controls**.
+
+   | Field | Setting |
+   |---|---|
+   | Label | `LED` |
+   | Control | **Send command text** |
+   | State field | `value` |
+   | Sends when switched on | `led:on` |
+   | Sends when switched off | `led:off` |
+
+   With `value` from the decoder, the switch shows the board's reported LED setting. An empty **State field** gives you separate **On** and **Off** buttons.
+
+8. Use your browser’s Back button to return to the device page and press **On** once. The `?` beside **LED** means the page is waiting for a new message. After startup, **LightByCommandMqtt** and **LightByCommand** report only after a command. The buttons become a switch when the reply arrives. Check the LED itself too.
 
 ## The examples
 
-**Button** and **TwoBoards** compile for the XIAO ESP32-S3 and plain ESP32 but are untested on hardware. Check the button and LED behaviour on your boards before building on these examples.
+**Button** and **TwoBoards** compile for the XIAO ESP32-S3 and plain ESP32 but are untested on hardware. Check the button and LED behavior on your boards before building on these examples.
 
 | Example | What it does | Wiring |
 |---|---|---|
 | **SensorReading** | Sends a light level once a minute, in the compact two-byte format the public temperature demos use. | A light sensor or a knob on A0 |
-| **Button** | Sends the number of presses so far, tagged `button`, each time the button goes down. | A push button between GPIO 4 and GND (the pad labelled D3 on a XIAO ESP32-S3) |
+| **Button** | Sends the number of presses so far, tagged `button`, each time the button goes down. | A push button between GPIO 4 and GND (the pad labeled D3 on a XIAO ESP32-S3) |
 | **LightByCommand** | Turns the board's LED on and off, or blinks it, on `led:on`, `led:off` and `led:blink`, and reports what it set. | None: the board's own LED |
 | **LightByCommandMqtt** | The same over MQTT: a command arrives as soon as it is sent. | None |
 | **TwoBoards** | A press on one board blinks the other board's LED, through a routine on Warblet (`pair.star`). | A push button on each board |
@@ -59,9 +86,9 @@ In the Arduino IDE, choose **Sketch → Include Library → Add .ZIP Library** a
 
 The LED examples have an `LED_ON` constant: the level that lights the LED. It is `LOW` on Seeed's XIAO ESP32-S3, ESP32-S3 Plus, ESP32-C6 and ESP32-C5, whose LEDs light when their pin is low, and `HIGH` elsewhere. Change it if your board's LED lights on `LOW`.
 
-SensorReading and Button set no command function, so they never ask for commands. The others ask every 10 seconds over HTTPS; DeskDisplay asks every 5.
+SensorReading and Button set no command function, so they never ask for commands. LightByCommand and TwoBoards check for commands over HTTPS every 10 seconds. DeskDisplay checks every 5 seconds. LightByCommandMqtt listens over MQTT.
 
-DeskDisplay's screen tab has the settings for a picture that comes out mirrored, upside down or in the wrong colours; it needs no other library. Choose the board **ESP32-2432S028R CYD** for it.
+DeskDisplay needs no other library. If the picture is mirrored, upside down or in the wrong colors, check the settings in `screen.h`. Choose the board **ESP32-2432S028R CYD** for it.
 
 ## HTTPS or MQTT
 

@@ -32,7 +32,7 @@ struct Outgoing {
 extern std::vector<Outgoing> outbox;
 extern std::vector<std::string> subscribes;
 extern std::vector<std::string> logTags;  // tags given to esp_log_level_set
-extern int clientsAlive;                  // initialised and not yet destroyed
+extern int clientsAlive;                  // initialized and not yet destroyed
 
 // Events the real client produces, delivered to the library's handler.
 void connected();

@@ -1,7 +1,7 @@
 // The stand-in ESP32 core and esp-mqtt client behind test/esp32's headers.
 //
 // The MQTT part follows ESP-IDF v5.5.5's components/mqtt/esp-mqtt/mqtt_client.c
-// where the library's behaviour depends on it:
+// where the library's behavior depends on it:
 // - a failed connect ends with MQTT_EVENT_ERROR, then MQTT_EVENT_DISCONNECTED;
 // - a message longer than the client's buffer arrives as several
 //   MQTT_EVENT_DATA events, the topic only on the first;

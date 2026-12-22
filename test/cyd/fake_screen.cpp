@@ -1,5 +1,5 @@
 // A fake Cheap Yellow Display behind examples/DeskDisplay/screen.h: it keeps
-// what text is on the screen where, in which colour and size, so a test can
+// what text is on the screen where, in which color and size, so a test can
 // read the screen's words. A fill wipes the text it covers. PC only.
 #include <string.h>
 

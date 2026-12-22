@@ -1,13 +1,19 @@
-// Light by command: switch the board's LED from your Warblet dashboard.
+// Switch the board's LED from its device page. The board checks for commands
+// over HTTPS every 10 seconds.
 //
-// Add a toggle to the spec's dashboard with on text "led:on" and off text
-// "led:off", and a button with text "led:blink" (the same commands the
-// public Warblet demos use). The board asks for commands every 10 seconds.
-// Paste decoder.star (in this folder) into the spec.
-// Set up the board over USB with the Warblet setup page, as in SensorReading.
+// Follow "Get a board running" in the README. In the template, set
+// Transport to HTTP and "Designed for" to Token. This example's decoder.star
+// returns the LED setting as "value" (1 for on, 0 for off).
 //
-// The board also reports its LED setting after each command: that says the
-// sketch received the command, not that the light came on. Look at the LED.
+// Device controls
+//   + Switch   Label = LED, Control = Send command text, State field = value
+//              Sends when switched on = led:on
+//              Sends when switched off = led:off
+//   + Button   Label = Blink, Sends = led:blink (three blinks)
+//
+// After startup the board reports only in response to a command. Press On
+// once if LED shows "?". The switch shows what the sketch set. Check the
+// LED itself to see whether it lit.
 
 #include <Warblet.h>
 

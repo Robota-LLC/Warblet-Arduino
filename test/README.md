@@ -20,7 +20,7 @@ Exit code 0 means all checks that ran passed. The output lists each group and it
 | Simulation | Setup, Wi-Fi recovery, reporting, commands, throttling and credential changes |
 | ESP32 adapter | Serial buffering, clock, TLS, storage and MQTT events using stand-ins |
 | Examples | Unmodified sketches, their LED outputs, payload decoders and refusal recovery |
-| Desk display | Screen commands, touch acknowledgement, messages, disk readings and reconnect behaviour |
+| Desk display | Screen commands, touch acknowledgment, messages, disk readings and reconnect behavior |
 
 The setup checks cover 4,096-byte lines, 3 KiB settings records, the 1.5-second idle deadline and 70-second overall deadline. They also cover credential and network limits, NUL rejection, a stored key, device identity changes, and the firmware capability announcement. See [the reference](../docs/REFERENCE.md#settings) for the user-facing rules.
 
