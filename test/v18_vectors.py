@@ -46,9 +46,10 @@ def record(settings):
 
 
 with open(os.path.join(out, "v110.txt"), "w", encoding="utf-8", newline="\n") as f:
-    f.write(doc["profiles"]["token"]["caps"] + "\n")
+    for profile in ("token", "own"):
+        f.write(doc["profiles"][profile]["caps"] + "\n")
     for v in doc["pushes"] + doc["recovery"]:
-        if v["profile"] != "token":
+        if v["profile"] not in ("token", "own"):
             continue
-        f.write("\t".join([v["name"], record(v["stored"]), v["push"], v.get("answer", "CHIRP= ok"),
+        f.write("\t".join([v["name"], v["profile"], record(v["stored"]), v["push"], v.get("answer", "CHIRP= ok"),
                            record(v["after"]), str(int(v["ready"])), str(v["nets"]), v.get("cut", "-")]) + "\n")

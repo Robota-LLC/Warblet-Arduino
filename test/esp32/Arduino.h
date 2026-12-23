@@ -6,7 +6,9 @@
 
 #include "../sim/Arduino.h"
 
+#ifndef ESP_ARDUINO_VERSION_MAJOR
 #define ESP_ARDUINO_VERSION_MAJOR 3
+#endif
 
 typedef int esp_err_t;
 #define ESP_OK 0

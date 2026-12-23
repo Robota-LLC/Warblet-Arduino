@@ -87,11 +87,13 @@ echo "ok    every public call and overload is there, with its type and its defin
 "$OUT/board_test"
 
 # Real USB loop and ESP32 settings adapter, with cuts at the NVS write.
-"$CXX" -std=gnu++11 -Wall -Wextra -O1 -DARDUINO_ARCH_ESP32 -Itest/esp32 -Itest/sim -Isrc \
-  -o "$OUT/setup_test" test/esp32/setup_test.cpp test/esp32/esp32_stubs.cpp \
-  src/Warblet.cpp src/WarbletBoard.cpp "$OUT/sha256.o" "$OUT/text.o" "$OUT/sign.o" \
-  "$OUT/wire.o" "$OUT/json.o" "$OUT/prov.o"
-"$OUT/setup_test" "$OUT/v110.txt"
+for major in 2 3; do
+  "$CXX" -std=gnu++11 -Wall -Wextra -O1 -DARDUINO_ARCH_ESP32 -DESP_ARDUINO_VERSION_MAJOR="$major" -Itest/esp32 -Itest/sim -Isrc \
+    -o "$OUT/setup_test_$major" test/esp32/setup_test.cpp test/esp32/esp32_stubs.cpp \
+    src/Warblet.cpp src/WarbletBoard.cpp "$OUT/sha256.o" "$OUT/text.o" "$OUT/sign.o" \
+    "$OUT/wire.o" "$OUT/json.o" "$OUT/prov.o"
+  "$OUT/setup_test_$major" "$OUT/v110.txt"
+done
 
 # Every example, run as it is on the simulated board (test/sim/example_run.cpp):
 # what it sends is recorded, and its own decoder.star must read each message

@@ -1353,11 +1353,16 @@ void testCapsV18(const char* path) {
     fclose(f);
   }
   char caps[kProvCapsMax + 1];
+  // The first six members still match v1.8. The last member tells the
+  // page that the sketch supplies Wi-Fi.
+  auto own = [](std::string base) {
+    return base.substr(0, base.size() - 1) + ",\"setup\":[\"own\"]}";
+  };
   provCaps(false, false, caps, sizeof caps, false);
-  checkStr(caps, named["token and signed over HTTPS, key by USB (the MicroPython HTTPS demos)"],
+  checkStr(caps, own(named["token and signed over HTTPS, key by USB (the MicroPython HTTPS demos)"]),
            "HTTPS, no command function: the vectors' token-and-signed object");
   provCaps(false, true, caps, sizeof caps, false);
-  checkStr(caps, named["key by USB or a first key on an HTTPS command check (the Arduino library over HTTPS with onCommand)"],
+  checkStr(caps, own(named["key by USB or a first key on an HTTPS command check (the Arduino library over HTTPS with onCommand)"]),
            "HTTPS with a command function: the vectors' https-bootstrap object");
   provCaps(true, true, caps, sizeof caps);
   check(strstr(caps, "https-bootstrap") == nullptr && strstr(caps, "\"transports\":[\"mqtts\"]") != nullptr,

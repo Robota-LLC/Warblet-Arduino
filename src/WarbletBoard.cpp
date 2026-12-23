@@ -46,6 +46,9 @@ uint64_t clockMs() {
 #include <WiFiClientSecure.h>
 #include <esp_idf_version.h>
 #include <esp_log.h>
+#if ESP_ARDUINO_VERSION_MAJOR < 3
+#include <esp_wifi.h>
+#endif
 
 // MQTT is written for Espressif's client as ESP-IDF 5 configures it (the
 // Arduino core for ESP32 3.x). An older core, such as the Nano ESP32's
@@ -97,10 +100,13 @@ bool clearWifi() {
   WiFi.persistent(true);
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
   bool started = WiFi.STA.begin(false);  // wait for STA_START before erasing
-#else
-  bool started = WiFi.mode(WIFI_STA);
-#endif
   bool cleared = started && WiFi.disconnect(false, true);
+#else
+  // Core 2.x can report a successful disconnect even if the erase failed.
+  // Check the station configuration write itself before accepting the save.
+  wifi_config_t empty = {};
+  bool cleared = WiFi.mode(WIFI_STA) && esp_wifi_set_config(WIFI_IF_STA, &empty) == ESP_OK;
+#endif
   bool stopped = WiFi.mode(WIFI_OFF);
   WiFi.persistent(false);
   return cleared && stopped;

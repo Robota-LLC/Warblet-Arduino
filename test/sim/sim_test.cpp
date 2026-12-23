@@ -2186,18 +2186,22 @@ int main(int argc, char** argv) {
   // Wi-Fi owned by the sketch: USB accepts only the account, and neither
   // a push nor a disconnect starts or stops a network behind its back.
   {
-    sim.stored.clear();
+    sim.stored = "{\"ssid\":\"saved\",\"pass\":\"password\"}";
     Serial = SimSerial();
     Warblet own;
     own.beginWithOwnWiFi();
     int joins = sim.wifiBegins;
     Serial.type("CHIRP?\n" + networks + "CHIRP+ {\"forgetWifi\":true}\n" + account);
     own.wait(100);
-    check(said("CHIRP!") && !said(" nets=") && !said("\"setup\"") &&
+    check(said("CHIRP!") && !said(" nets=") && said("\"setup\":[\"own\"]}") &&
+          sim.stored.find("\"ssid\":\"saved\",\"pass\":\"password\"") != std::string::npos &&
           said("unsupported aps") && said("unsupported forgetWifi") && said("CHIRP= ok") &&
           own.sendNumber(2) && sim.wifiBegins == joins, "sketch owns Wi-Fi");
     warblet::board::wifiStop();
+    Serial.out.clear();
+    Serial.type("CHIRP+ {\"pass\":\"pw\"}\nCHIRP+ {\"ssid\":\"x\",\"forgetWifi\":true,\"aps\":[]}\n");
     own.wait(20000);
+    check(said("unsupported pass") && said("unsupported aps"), "own refuses network fields in byte order");
     check(!own.connected() && sim.wifiBegins == joins, "only the sketch may reconnect");
   }
 

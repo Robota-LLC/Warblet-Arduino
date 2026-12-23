@@ -378,6 +378,7 @@ size_t provCaps(bool mqtts, bool bootstrap, char* out, size_t cap, bool manageWi
   w.raw(mqtts ? "\"mqtts\"" : "\"https\"");
   w.raw("]");
   if (manageWifi) w.raw(",\"setup\":[\"split\",\"forget\"]");
+  else w.raw(",\"setup\":[\"own\"]");
   w.raw("}");
   return w.done();
 }

@@ -125,6 +125,8 @@ To name your own firmware in USB setup, call `board.firmware("my-project-1.0")` 
 
 `board.begin()` starts `Serial` at 115200 baud, with a 2 KB receive buffer on ESP32 boards, so call it before any `Serial.begin()`. The library reads every byte that arrives on `Serial`: it answers the setup page's lines, which start with `CHIRP?` and `CHIRP+`, and discards everything else. A sketch that reads `Serial` itself will not see that input.
 
+If your sketch manages Wi-Fi, call `board.beginWithOwnWiFi()` [instead of `board.begin()`](docs/REFERENCE.md#wi-fi-in-your-sketch). Networks saved earlier with `board.begin()` stay on the board. To [forget those networks](docs/REFERENCE.md#settings), run a sketch that calls `board.begin()` and send the forget command over USB.
+
 ## Credentials and security
 
 Every connection is TLS: HTTPS, or MQTT on port 8883. The board checks that the server's certificate chains to one of four pinned Let's Encrypt roots and names the host. The device token says which device is talking.

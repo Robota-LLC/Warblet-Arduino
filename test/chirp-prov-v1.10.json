@@ -38,6 +38,10 @@
    {
     "name": "largest legal object, 242 bytes",
     "caps": "{\"v\":1,\"auth\":[0,1,2],\"keyProvisioning\":[\"usb\",\"https-bootstrap\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"http\",\"https\",\"mqtt\",\"mqtts\",\"tcp\",\"tls-tcp\",\"udp\"],\"schedules\":{\"v\":1,\"maxRules\":8},\"setup\":[\"split\",\"forget\"]}"
+   },
+   {
+    "name": "project supplies its own network",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"own\"]}"
    }
   ],
   "invalid": [
@@ -116,6 +120,18 @@
    {
     "name": "both operations with both reserved names",
     "caps": "{\"v\":1,\"auth\":[0,1,2],\"keyProvisioning\":[\"usb\",\"https-bootstrap\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"http\",\"https\",\"mqtt\",\"mqtts\",\"tcp\",\"tls-tcp\",\"udp\"],\"schedules\":{\"v\":1,\"maxRules\":8},\"setup\":[\"split\",\"forget\",\"ap\",\"ble\"]}"
+   },
+   {
+    "name": "own before split",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"own\",\"split\"]}"
+   },
+   {
+    "name": "own after split",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"split\",\"own\"]}"
+   },
+   {
+    "name": "own twice",
+    "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"own\",\"own\"]}"
    }
   ]
  },
@@ -599,6 +615,17 @@
     "ssid",
     "pass",
     "aps",
+    "hwid",
+    "host",
+    "claim",
+    "token",
+    "key"
+   ]
+  },
+  "own": {
+   "caps": "{\"v\":1,\"auth\":[1,2],\"keyProvisioning\":[\"usb\"],\"otaKeyRotation\":false,\"otaFirmwareUpdate\":false,\"transports\":[\"https\"],\"setup\":[\"own\"]}",
+   "nets": false,
+   "accepts": [
     "hwid",
     "host",
     "claim",
@@ -1522,6 +1549,122 @@
    "after": {},
    "ready": false,
    "nets": 0
+  },
+  {
+   "name": "own accepts an account alone on a blank board",
+   "profile": "own",
+   "stored": {},
+   "push": "{\"hwid\":\"board-1\",\"token\":\"tok-0123456789\",\"key\":\"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\",\"host\":\"https.warbletiot.com\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": true,
+   "nets": 0
+  },
+  {
+   "name": "own refuses aps alongside the account",
+   "profile": "own",
+   "stored": {},
+   "push": "{\"hwid\":\"board-1\",\"token\":\"tok-0123456789\",\"key\":\"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\",\"host\":\"https.warbletiot.com\",\"aps\":[{\"ssid\":\"cafe\",\"pass\":\"p1\"},{\"ssid\":\"office\",\"pass\":\"p2\"}]}",
+   "answer": "CHIRP= err unsupported aps",
+   "stores": false,
+   "after": {},
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "own refuses ssid",
+   "profile": "own",
+   "stored": {},
+   "push": "{\"ssid\":\"home\"}",
+   "answer": "CHIRP= err unsupported ssid",
+   "stores": false,
+   "after": {},
+   "ready": false,
+   "nets": 0
+  },
+  {
+   "name": "own refuses forgetWifi",
+   "profile": "own",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"forgetWifi\":true}",
+   "answer": "CHIRP= err unsupported forgetWifi",
+   "stores": false,
+   "after": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "ready": true,
+   "nets": 0
+  },
+  {
+   "name": "own clears the signing key on a fresh claim",
+   "profile": "own",
+   "stored": {
+    "hwid": "board-1",
+    "token": "tok-0123456789",
+    "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "host": "https.warbletiot.com"
+   },
+   "push": "{\"claim\":\"CHIRP-ABCD2345\"}",
+   "answer": "CHIRP= ok",
+   "stores": true,
+   "after": {
+    "hwid": "board-1",
+    "token": "CHIRP-ABCD2345",
+    "host": "https.warbletiot.com"
+   },
+   "ready": true,
+   "nets": 0
+  },
+  {
+   "name": "key alone with networks but no account",
+   "profile": "token",
+   "stored": {
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "push": "{\"key\":\"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\"}",
+   "answer": "CHIRP= err missing-field",
+   "stores": false,
+   "after": {
+    "ssid": "cafe",
+    "pass": "p1",
+    "aps": [
+     {
+      "ssid": "cafe",
+      "pass": "p1"
+     },
+     {
+      "ssid": "office",
+      "pass": "p2"
+     }
+    ]
+   },
+   "ready": false,
+   "nets": 2
   }
  ],
  "_recovery": "Cut power at the named point of the push and check after, ready and nets at boot. before-commit interrupts an incomplete save. committed-before-ok cuts after the new save is durable but before its reply. after-ok cuts after the reply, before any next push. A committed forget must also survive in the Wi-Fi driver.",
