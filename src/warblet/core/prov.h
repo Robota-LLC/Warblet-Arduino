@@ -31,7 +31,7 @@ static const size_t kProvCapsMax = 256;   // ... and the longest capability obje
 static const size_t kFirmwareMax = 64;    // fw=: 1 to 64 of A-Z a-z 0-9 . _ -
 // The version a sketch announces when it names none (board.firmware()):
 // "warblet-arduino-" and this library's version, as library.properties has it.
-static const char kLibraryFirmware[] = "warblet-arduino-0.2.0";
+static const char kLibraryFirmware[] = "warblet-arduino-0.3.0";
 
 struct Network {
   char ssid[33];  // 802.11 allows 32 bytes
