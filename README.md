@@ -23,6 +23,8 @@ void loop() {
 }
 ```
 
+If your board has no `A0`, use the number of one of its analog pins.
+
 Use `board.wait()` wherever you would use `delay()`: while it waits, the board keeps answering the setup page, keeps Wi-Fi up and collects commands.
 
 ## What you need

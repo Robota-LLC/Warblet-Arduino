@@ -7,6 +7,7 @@
 // with a real board core, or that Wi-Fi, TLS, NTP or storage work on a board.
 
 #include <math.h>
+#include <memory>
 #include <stdio.h>
 #include <string.h>
 
@@ -2203,6 +2204,49 @@ int main(int argc, char** argv) {
     own.wait(20000);
     check(said("unsupported pass") && said("unsupported aps"), "own refuses network fields in byte order");
     check(!own.connected() && sim.wifiBegins == joins, "only the sketch may reconnect");
+  }
+
+  // Wi-Fi gone for 26 days. By then the time of the next command check, or of
+  // the next try after a refusal, is more than half of millis()'s range ago.
+  // Last, because the simulated clock moves on by seven weeks. It checks
+  // something only where long has 32 bits, as on the boards.
+  for (bool mqtt : {false, true}) {
+    warblet::board::wifiStop();
+    sim = SimState();
+    sim.stored = "{\"ssid\":\"home\",\"pass\":\"pw\",\"token\":\"tok-0123456789\",\"hwid\":\"sim-board-1\"}";
+    broker = SimBroker();
+    broker.refuse = mqtt;
+    std::string queuedHere;
+    sim.server = [&](const SimRequest& r) -> std::string {
+      if (isUplink(r)) return answer(202, "Accepted");
+      if (queuedHere.empty()) return answer(204, "No Content");
+      std::string body = queuedHere;
+      queuedHere.clear();
+      return answer(200, "OK", body, "X-Chirp-Down: data\r\n");
+    };
+    std::unique_ptr<Warblet> made(mqtt ? new Warblet(Warblet::MQTT) : new Warblet());
+    Warblet& w = *made;
+    w.begin();
+    w.onCommand(recordCommand);
+    w.wait(20000);
+    check(mqtt ? w.answer() == 401 : w.answer() == 204, "before 26 days without Wi-Fi: the board is answered");
+    broker.refuse = false;
+    sim.wifiJoins = false;
+    warblet::board::wifiStop();
+    for (int hour = 0; hour < 26 * 24; hour++) {
+      w.loop();
+      simNowMs += 3600000UL;
+    }
+    sim.wifiJoins = true;
+    recorded.clear();
+    if (mqtt) {
+      broker.inbox.push_back("led:on");
+    } else {
+      queuedHere = "led:on";
+    }
+    w.wait(60000);
+    check(recorded == "led:on", mqtt ? "26 days without Wi-Fi after a refusal: the MQTT session comes back"
+                                     : "26 days without Wi-Fi: a queued command is collected once it is back");
   }
 
   printf("\nsim: %d passed, %d failed\n%s\n", pass, fail, fail ? "FAILED" : "PASSED");

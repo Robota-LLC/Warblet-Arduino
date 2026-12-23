@@ -290,6 +290,10 @@ void Warblet::loop() {
     inLoop_ = false;
     return;
   }
+  // What is due stays due through an outage of any length. After 24 days
+  // without a network, an old time would look like the future.
+  if ((long)(millis() - nextPoll_) >= 0) nextPoll_ = millis();
+  if ((long)(millis() - mqttRetryAt_) >= 0) mqttRetryAt_ = 0;
   if (!setupQuiet() && ensureOnline()) {
     if (mqtt_ != nullptr) {
       (this->*mqtt_->service)();  // commands arrive on the session: nothing to ask for

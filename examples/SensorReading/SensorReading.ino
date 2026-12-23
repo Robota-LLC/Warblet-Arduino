@@ -1,5 +1,6 @@
 // Wire a light sensor or knob to A0. The board sends a percentage once a
-// minute and takes no commands.
+// minute and takes no commands. If your board has no A0, use the number of one
+// of its analog pins.
 //
 // Follow "Get a board running" in the README with this sketch. Set Transport
 // to HTTP and "Designed for" to Token. Use this example's decoder.star in
